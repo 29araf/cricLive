@@ -1,0 +1,62 @@
+<div class="wrap">
+  <h1>🏏 Live Cricket Scores</h1>
+  <div class="sub">
+    <span>{{ updated() }}</span>
+    <a href="#" style="color:var(--accent)" (click)="changeKey($event)">Change API key</a>
+  </div>
+
+  @if (showKey()) {
+    <div class="key">
+      <input placeholder="Paste your CricAPI key (cricketdata.org)" autocomplete="off"
+             [value]="keyInput()" (input)="keyInput.set($any($event.target).value)"
+             (keydown.enter)="save()">
+      <button class="btn p" (click)="save()">Save</button>
+    </div>
+  }
+
+  <div class="tabs">
+    @for (t of tabs; track t.k) {
+      <button [class.on]="t.k === cur()" (click)="cur.set(t.k)">{{ t.label }} ({{ count(t.k) }})</button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="msg err">Could not load scores: {{ error() }}</div>
+  } @else if (!matches().length && !showKey() && updated() === 'Not loaded yet') {
+    <div class="msg">Loading matches…</div>
+  } @else if (!matches().length && showKey()) {
+    <div class="msg">Enter your API key to load matches.</div>
+  } @else if (!items().length) {
+    <div class="msg">No matches in this tab right now.</div>
+  } @else {
+    @for (m of items(); track m.id ?? m.name) {
+      <div class="card">
+        <div class="t">
+          <span>{{ m.name }}<br>{{ m.venue }}{{ when(m) }}</span>
+          @switch (state(m)) {
+            @case ('live') { <span class="badge">● LIVE</span> }
+            @case ('done') { <span class="badge f">RESULT</span> }
+            @default { <span class="badge f">UPCOMING</span> }
+          }
+        </div>
+        @for (n of m.teams ?? []; track n) {
+          <div class="team">
+            <span class="l">
+              @if (info(m, n)?.img; as img) { <img [src]="img" alt="" (error)="hideImg($event)"> }
+              {{ n }}
+            </span>
+            <span class="s">
+              @if (inns(m, n).length) {
+                @for (s of inns(m, n); track $index) { {{ $index ? ' & ' : '' }}{{ s.r }}/{{ s.w }} }
+                <small>
+                  @for (s of inns(m, n); track $index) { {{ $index ? ', ' : '' }}{{ s.o }} ov }
+                </small>
+              } @else { – }
+            </span>
+          </div>
+        }
+        <div class="res">{{ m.status }}</div>
+      </div>
+    }
+  }
+</div>
